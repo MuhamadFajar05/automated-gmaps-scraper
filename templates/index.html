@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Maps Scraper</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            /* Dark Mode (Default) */
+            --bg-grad-1: #0f172a;
+            --bg-grad-2: #1e1b4b;
+            --glass-bg: rgba(30, 41, 59, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --input-bg: rgba(15, 23, 42, 0.6);
+            --input-border: rgba(148, 163, 184, 0.2);
+            --accent: #8b5cf6;
+            --accent-hover: #7c3aed;
+            --success: #10b981;
+            --danger: #ef4444;
+            --history-item-bg: rgba(255, 255, 255, 0.05);
+        }
+
+        [data-theme="light"] {
+            --bg-grad-1: #f1f5f9;
+            --bg-grad-2: #e2e8f0;
+            --glass-bg: rgba(255, 255, 255, 0.8);
+            --glass-border: rgba(0, 0, 0, 0.1);
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --input-bg: rgba(255, 255, 255, 0.9);
+            --input-border: rgba(0, 0, 0, 0.1);
+            --accent: #6366f1;
+            --accent-hover: #4f46e5;
+            --history-item-bg: rgba(0, 0, 0, 0.03);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.4s ease, color 0.4s ease;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--bg-grad-1), var(--bg-grad-2));
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Animated Background Orbs */
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            z-index: 0;
+            animation: float 10s infinite alternate ease-in-out;
+        }
+        .orb-1 { width: 300px; height: 300px; background: rgba(139, 92, 246, 0.3); top: 10%; left: 10%; }
+        .orb-2 { width: 400px; height: 400px; background: rgba(59, 130, 246, 0.2); bottom: 10%; right: 10%; animation-delay: -5s; }
+
+        @keyframes float {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(30px, 50px); }
+        }
+
+        .container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 3rem;
+            width: 100%;
+            max-width: 900px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            position: relative;
+            z-index: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+        }
+
+        @media (max-width: 768px) {
+            .container { grid-template-columns: 1fr; padding: 2rem; }
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            grid-column: 1 / -1;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            background: linear-gradient(to right, var(--accent), #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .theme-toggle {
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 50%;
+            transition: transform 0.3s ease;
+        }
+        .theme-toggle:hover {
+            transform: rotate(15deg) scale(1.1);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        input {
+            width: 100%;
+            padding: 1rem;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.1);
+        }
+
+        button.btn-primary {
+            width: 100%;
+            padding: 1rem;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 6px -1px rgba(139, 92, 246, 0.3);
+        }
+
+        button.btn-primary:hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(139, 92, 246, 0.4);
+        }
+        
+        button.btn-primary:disabled {
+            background: var(--text-secondary);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            display: none;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .status-message {
+            margin-top: 1rem;
+            padding: 1rem;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            display: none;
+        }
+        .status-success { background: rgba(16, 185, 129, 0.1); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.2); }
+        .status-error { background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.2); }
+
+        .history-section {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .history-section h2 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .history-list {
+            list-style: none;
+            overflow-y: auto;
+            max-height: 300px;
+            padding-right: 0.5rem;
+        }
+
+        /* Custom Scrollbar */
+        .history-list::-webkit-scrollbar { width: 6px; }
+        .history-list::-webkit-scrollbar-track { background: transparent; }
+        .history-list::-webkit-scrollbar-thumb { background: var(--text-secondary); border-radius: 10px; }
+
+        .history-item {
+            background: var(--history-item-bg);
+            padding: 1rem;
+            border-radius: 12px;
+            margin-bottom: 0.8rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: transform 0.2s ease, background 0.2s ease;
+            border: 1px solid var(--glass-border);
+        }
+
+        .history-item:hover {
+            transform: translateX(5px);
+            background: rgba(139, 92, 246, 0.1);
+        }
+
+        .file-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .file-name {
+            font-weight: 600;
+            font-size: 0.95rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 200px;
+        }
+
+        .file-meta {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .download-btn {
+            background: var(--accent);
+            color: white;
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+
+        .download-btn:hover {
+            background: var(--accent-hover);
+        }
+        
+        .empty-state {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            padding: 2rem;
+            background: var(--history-item-bg);
+            border-radius: 12px;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+
+    <div class="container">
+        <div class="header">
+            <h1><i class="fa-solid fa-map-location-dot"></i> Gmaps Scraper</h1>
+            <button class="theme-toggle" id="themeToggle">
+                <i class="fa-solid fa-moon"></i>
+            </button>
+        </div>
+
+        <!-- Left Column: Form -->
+        <div class="form-section">
+            <form id="scrapeForm">
+                <div class="form-group">
+                    <label for="query"><i class="fa-solid fa-magnifying-glass"></i> Kata Kunci Pencarian</label>
+                    <input type="text" id="query" placeholder="Contoh: Hotel di Pangandaran" required>
+                </div>
+                <div class="form-group">
+                    <label for="number"><i class="fa-solid fa-list-ol"></i> Jumlah Data Target</label>
+                    <input type="number" id="number" placeholder="Contoh: 10" value="10" min="1" max="100" required>
+                </div>
+                
+                <button type="submit" class="btn-primary" id="submitBtn">
+                    <i class="fa-solid fa-robot"></i> <span>Mulai Scraping</span>
+                    <div class="spinner" id="spinner"></div>
+                </button>
+            </form>
+
+            <div id="statusMessage" class="status-message"></div>
+        </div>
+
+        <!-- Right Column: History -->
+        <div class="history-section">
+            <h2><i class="fa-solid fa-clock-rotate-left"></i> Riwayat File</h2>
+            <ul class="history-list" id="historyList">
+                <!-- History items will be injected here -->
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // Theme Toggle Logic
+        const themeToggleBtn = document.getElementById('themeToggle');
+        const htmlElement = document.documentElement;
+        
+        // Load saved theme
+        const savedTheme = localStorage.getItem('theme') || 'dark';
+        htmlElement.setAttribute('data-theme', savedTheme);
+        updateThemeIcon(savedTheme);
+
+        themeToggleBtn.addEventListener('click', () => {
+            const currentTheme = htmlElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            htmlElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcon(newTheme);
+        });
+
+        function updateThemeIcon(theme) {
+            if(theme === 'dark') {
+                themeToggleBtn.innerHTML = '<i class="fa-solid fa-sun" style="color: #fbbf24;"></i>';
+            } else {
+                themeToggleBtn.innerHTML = '<i class="fa-solid fa-moon"></i>';
+            }
+        }
+
+        // Fetch History
+        async function loadHistory() {
+            const list = document.getElementById('historyList');
+            try {
+                const response = await fetch('/history');
+                const data = await response.json();
+                
+                list.innerHTML = '';
+                if(data.length === 0) {
+                    list.innerHTML = '<div class="empty-state"><i class="fa-solid fa-folder-open" style="font-size: 2rem; margin-bottom: 1rem; display:block;"></i>Belum ada data yang diekstrak.</div>';
+                    return;
+                }
+
+                data.forEach(file => {
+                    const li = document.createElement('li');
+                    li.className = 'history-item';
+                    const isWord = file.filename.endsWith('.docx');
+                    const iconColor = isWord ? '#3b82f6' : '#10b981';
+                    const iconClass = isWord ? 'fa-file-word' : 'fa-file-excel';
+                    
+                    li.innerHTML = `
+                        <div class="file-info">
+                            <span class="file-name" title="${file.filename}"><i class="fa-solid ${iconClass}" style="color: ${iconColor};"></i> ${file.filename}</span>
+                            <span class="file-meta">${file.time} • ${file.size} KB</span>
+                        </div>
+                        <a href="/download/${file.filename}" class="download-btn"><i class="fa-solid fa-download"></i></a>
+                    `;
+                    list.appendChild(li);
+                });
+            } catch (error) {
+                console.error("Gagal mengambil riwayat:", error);
+            }
+        }
+
+        // Form Submit
+        document.getElementById('scrapeForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const query = document.getElementById('query').value;
+            const number = document.getElementById('number').value;
+            const btn = document.getElementById('submitBtn');
+            const spinner = document.getElementById('spinner');
+            const btnText = btn.querySelector('span');
+            const icon = btn.querySelector('i');
+            const statusBox = document.getElementById('statusMessage');
+
+            // UI Loading State
+            btn.disabled = true;
+            spinner.style.display = 'block';
+            btnText.innerText = 'Sedang Mengambil Data...';
+            icon.style.display = 'none';
+            statusBox.style.display = 'none';
+            statusBox.className = 'status-message';
+
+            try {
+                const response = await fetch('/scrape', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query, number })
+                });
+                
+                const result = await response.json();
+                
+                statusBox.style.display = 'block';
+                if(result.success) {
+                    statusBox.classList.add('status-success');
+                    statusBox.innerHTML = `<i class="fa-solid fa-circle-check"></i> ${result.message} <br> <div style="margin-top:0.8rem; display:flex; gap:1rem;"><a href="/download/${result.filename}" class="btn-primary" style="flex:1; padding:0.5rem; text-decoration:none;"><i class="fa-solid fa-file-excel"></i> Excel</a> <a href="/download/${result.docx_filename}" class="btn-primary" style="flex:1; padding:0.5rem; text-decoration:none; background:#3b82f6;"><i class="fa-solid fa-file-word"></i> Word</a></div>`;
+                    loadHistory(); // refresh history
+                } else {
+                    statusBox.classList.add('status-error');
+                    statusBox.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> ${result.message}`;
+                }
+            } catch (error) {
+                statusBox.style.display = 'block';
+                statusBox.classList.add('status-error');
+                statusBox.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Terjadi kesalahan jaringan.`;
+            } finally {
+                // Revert UI State
+                btn.disabled = false;
+                spinner.style.display = 'none';
+                btnText.innerText = 'Mulai Scraping';
+                icon.style.display = 'inline-block';
+            }
+        });
+
+        // Init
+        loadHistory();
+    </script>
+</body>
+</html>
